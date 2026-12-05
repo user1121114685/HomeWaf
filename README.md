@@ -282,6 +282,8 @@ node scripts/verify.mjs
 
 构建脚本按锁文件安装依赖，执行 Vue/TypeScript 检查，构建前端并编译 Go 程序。产物位于 `artifacts/`，第三方许可声明会随前端一起嵌入。
 
+推送前运行 `node scripts/verify.mjs --audit-dependencies`，会先按锁文件安装前端依赖，用最新公告审计 npm 依赖和 Linux/amd64 构建可调用的 Go 代码，再执行常规回归。只查依赖可运行 `bash scripts/check-dependencies.sh`（Windows 可用 Git Bash）。推送、PR、每日安全检查和发布流程共用这套审计命令。
+
 前端开发：
 
 ```sh

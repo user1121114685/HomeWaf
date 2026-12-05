@@ -36,8 +36,15 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Verify release version allocation
         run: node --test .github/scripts/prepare-release.test.mjs
+      - name: Install and audit frontend dependencies and check reachable Go vulnerabilities
+        if: runner.os == 'Linux'
+        run: bash scripts/check-dependencies.sh
+      - name: Install and audit Windows frontend dependencies
+        if: runner.os == 'Windows'
+        shell: bash
+        run: bash scripts/check-dependencies.sh frontend
       - name: Build frontend and backend locally
-        run: node scripts/build.mjs
+        run: node scripts/build.mjs --skip-install
       - name: Compile all packages and run focused regressions
         run: node scripts/verify.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

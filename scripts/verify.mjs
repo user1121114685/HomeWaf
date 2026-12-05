@@ -2,20 +2,19 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 process.env.CGO_ENABLED ||= "0";
-const devInputs = spawnSync(process.execPath, ["--test", "scripts/dev-inputs.test.mjs"], { stdio: "inherit" });
-const buildVersions = spawnSync(process.execPath, ["--test", "scripts/build-version.test.mjs"], { stdio: "inherit" });
-if (buildVersions.error) throw buildVersions.error;
-if (buildVersions.status !== 0) process.exit(buildVersions.status || 1);
-if (devInputs.error) throw devInputs.error;
-if (devInputs.status !== 0) process.exit(devInputs.status || 1);
-const prepare = spawnSync(process.execPath, ["scripts/prepare-ip-databases.mjs", "--check"], { stdio: "inherit" });
-if (prepare.error) throw prepare.error;
-if (prepare.status !== 0) process.exit(prepare.status || 1);
-function run(args) {
-  if (args[0] === "test") args.splice(1, 0, "-trimpath");
-  const result = spawnSync("go", args, { stdio: "inherit" });
+function runCommand(command, args) {
+  const result = spawnSync(command, args, { stdio: "inherit" });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status || 1);
+}
+if (process.argv.includes("--audit-dependencies")) {
+  runCommand("bash", ["scripts/check-dependencies.sh"]);
+}
+runCommand(process.execPath, ["--test", "scripts/dev-inputs.test.mjs", "scripts/build-version.test.mjs"]);
+runCommand(process.execPath, ["scripts/prepare-ip-databases.mjs", "--check"]);
+function run(args) {
+  if (args[0] === "test") args.splice(1, 0, "-trimpath");
+  runCommand("go", args);
 }
 run(["test", "./internal/storage/wafdb", "./internal/storage/wafdb/dialect", "./internal/storage/waflogexport", "-short", "-count=1"]);
 run(["test", "./internal/services/waf_service", "-run", "^TestSecretServicesFailWithoutInstanceKey$", "-count=1"]);

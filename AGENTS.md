@@ -17,7 +17,7 @@ Use the versions in `go.mod` and `web/package.json` (currently Go 1.27.4 and Nod
 
 - `node scripts/dev.mjs`: start both services with reload; Windows also supports `.\dev.bat`. Console: port 3001; backend: 26666.
 - `node scripts/build.mjs`: install locked dependencies, type-check, and build frontend/backend into `artifacts/`.
-- `node scripts/verify.mjs`: compile every Go package and execute focused regressions.
+- `node scripts/verify.mjs`: compile every Go package and execute focused regressions. Before pushing, use `node scripts/verify.mjs --audit-dependencies` to include the live npm audit and Linux/amd64 Go vulnerability scan used by Actions.
 - `npm run typecheck --prefix web`, `npm test --prefix web`, `npm run build --prefix web`: frontend checks.
 - `go test ./internal/protection/wafpipeline -run TestName -count=1`: target a changed behavior.
 

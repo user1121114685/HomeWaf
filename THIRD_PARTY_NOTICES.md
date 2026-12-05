@@ -61,7 +61,7 @@ When dependencies or embedded assets change, update this inventory and the corre
 | github.com/go-viper/mapstructure/v2 | v2.5.0 | MIT |
 | github.com/goccy/go-yaml | v1.19.2 | MIT |
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause |
-| github.com/gorilla/websocket | v1.5.3 | BSD-2-Clause |
+| github.com/gorilla/websocket | v1.5.4-0.20240701034025-d67f41855da4 | BSD-2-Clause |
 | github.com/huaweicloud/huaweicloud-sdk-go-v3 | v0.1.222 | BSD-2-Clause AND BSD-3-Clause |
 | github.com/inconshreveable/mousetrap | v1.1.0 | Apache-2.0 |
 | github.com/ipipdotnet/ipdb-go | v1.3.3 | Apache-2.0 |
@@ -124,6 +124,10 @@ When dependencies or embedded assets change, update this inventory and the corre
 | github.com/yusufpapurcu/wmi | v1.2.4 | MIT |
 | go.mongodb.org/mongo-driver | v1.17.10 | Apache-2.0 |
 | go.mongodb.org/mongo-driver/v2 | v2.10.0 | Apache-2.0 |
+| go.opentelemetry.io/otel | v1.47.0 | Apache-2.0 AND BSD-3-Clause |
+| go.opentelemetry.io/otel/log | v1.47.0 | Apache-2.0 AND BSD-3-Clause |
+| go.opentelemetry.io/otel/metric | v1.47.0 | Apache-2.0 AND BSD-3-Clause |
+| go.opentelemetry.io/otel/trace | v1.47.0 | Apache-2.0 AND BSD-3-Clause |
 | go.uber.org/atomic | v1.12.0 | MIT |
 | go.uber.org/multierr | v1.11.0 | MIT |
 | go.uber.org/zap | v1.28.0 | MIT |
@@ -178,10 +182,10 @@ When dependencies or embedded assets change, update this inventory and the corre
 | @floating-ui/core | 1.8.0 | runtime | MIT |
 | @floating-ui/dom | 1.8.0 | runtime | MIT |
 | @floating-ui/utils | 0.2.12 | runtime | MIT |
-| @intlify/core-base | 11.4.18 | runtime | MIT |
-| @intlify/devtools-types | 11.4.18 | runtime | MIT |
-| @intlify/message-compiler | 11.4.18 | runtime | MIT |
-| @intlify/shared | 11.4.18 | runtime | MIT |
+| @intlify/core-base | 11.4.25 | runtime | MIT |
+| @intlify/devtools-types | 11.4.25 | runtime | MIT |
+| @intlify/message-compiler | 11.4.25 | runtime | MIT |
+| @intlify/shared | 11.4.25 | runtime | MIT |
 | @jridgewell/gen-mapping | 0.3.13 | runtime | MIT |
 | @jridgewell/remapping | 2.3.5 | runtime | MIT |
 | @jridgewell/resolve-uri | 3.1.2 | runtime | MIT |
@@ -291,7 +295,7 @@ When dependencies or embedded assets change, update this inventory and the corre
 | dom-serializer | 3.1.1 | development | MIT |
 | domelementtype | 3.0.0 | development | BSD-2-Clause |
 | domhandler | 6.0.1 | development | BSD-2-Clause |
-| dompurify | 3.4.17 | runtime | (MPL-2.0 OR Apache-2.0) |
+| dompurify | 3.5.1 | runtime | (MPL-2.0 OR Apache-2.0) |
 | domutils | 4.0.2 | development | BSD-2-Clause |
 | dunder-proto | 1.0.1 | runtime | MIT |
 | echarts | 6.1.0 | runtime | Apache-2.0 |
@@ -393,7 +397,7 @@ When dependencies or embedded assets change, update this inventory and the corre
 | vite-svg-loader | 5.1.3 | development | MIT |
 | vue | 3.5.45 | runtime | MIT |
 | vue-component-type-helpers | 3.3.14 | runtime | MIT |
-| vue-i18n | 11.4.18 | runtime | MIT |
+| vue-i18n | 11.4.25 | runtime | MIT |
 | vue-router | 5.4.0 | runtime | MIT |
 | w3c-keyname | 2.2.8 | runtime | MIT |
 | webpack-virtual-modules | 0.6.2 | runtime | MIT |
