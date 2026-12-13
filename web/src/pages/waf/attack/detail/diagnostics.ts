@@ -1,3 +1,5 @@
+import { upstreamFailureMessage } from '../../pipeline/upstreamFailure.ts';
+
 type DiagnosticHit = {
   category?: string;
   rule_id?: string;
@@ -57,8 +59,8 @@ export function requestDiagnosticView(detail: Record<string, any>, locale = 'zh_
     rule: tr('规则 ID', 'Rule ID'),
     mode: tr('本次处理', 'Disposition'),
     privacy: tr(
-      '复制内容仅含请求编号、时间、处理结果、规则元数据和正文读取统计。',
-      'Copied diagnostics contain only the request ID, time, outcome, rule metadata and body read statistics.',
+      '复制内容包含请求编号、时间、处理结果和已记录的诊断信息。',
+      'Copied diagnostics include the request ID, time, outcome and recorded diagnostic information.',
     ),
     truncated: tr(
       '请求正文检测被截断，结论仅覆盖已检查的部分。',
@@ -131,6 +133,7 @@ export function requestDiagnosticView(detail: Record<string, any>, locale = 'zh_
   }
   const summary =
     messages[state] ||
+    (state === 'available' && data?.upstream_failure && upstreamFailureMessage(data.upstream_failure, locale)) ||
     readFailureText ||
     (['阻止', '禁止'].includes(detail.action) && detail.rule === 'host_not_allowed'
       ? tr(

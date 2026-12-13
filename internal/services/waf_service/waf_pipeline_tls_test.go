@@ -16,6 +16,30 @@ import (
 	"time"
 )
 
+func TestPipelineTLSSavedUpstreamCAStatus(t *testing.T) {
+	s, _ := nativePortFixture(t)
+	ca, _ := genExportTestCert(t, "upstream.test")
+	config := wafpipeline.PortConfig{Schema: 1, Port: 45201, Protocol: "http", Upstream: "https://upstream.test", Policy: newServicePolicyFixture()}
+	for _, step := range []struct {
+		pem         string
+		clear, want bool
+	}{{"", false, false}, {ca, false, true}, {"", false, true}, {"", true, false}} {
+		var err error
+		config, err = s.Save(PortSaveRequest{Config: config, UpstreamCA: step.pem, ClearUpstreamCA: step.clear})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, persisted := range []bool{false, true} {
+			if persisted {
+				wafpipeline.Ports.Remove(config.Port)
+			}
+			if got, err := s.HasUpstreamCA(config); err != nil || got != step.want {
+				t.Fatalf("persisted=%v: configured=%v, want %v, error %v", persisted, got, step.want, err)
+			}
+		}
+	}
+}
+
 func TestPipelineTLSSelectionPersistsBindingAndChecksNames(t *testing.T) {
 	s, db := nativePortFixture(t)
 	if err := db.AutoMigrate(&model.SslConfig{}); err != nil {

@@ -153,6 +153,15 @@ func pipelineTLSCurrent(req PipelineTLSRequest) (wafpipeline.PortSecrets, error)
 	return snapshot.Secrets, nil
 }
 
+// HasUpstreamCA reports only the presence of trust material for the listed revision.
+func (s *WafPipelineService) HasUpstreamCA(config wafpipeline.PortConfig) (bool, error) {
+	if snap, ok := wafpipeline.Ports.Get(config.Port); ok && snap.Config.Revision == config.Revision {
+		return snap.Secrets.UpstreamCAPEM != "", nil
+	}
+	secrets, err := pipelineTLSCurrent(PipelineTLSRequest{Port: config.Port, Revision: config.Revision})
+	return secrets.UpstreamCAPEM != "", err
+}
+
 func (s *WafPipelineService) TLSOptions(req PipelineTLSRequest) (PipelineTLSOptions, error) {
 	result := PipelineTLSOptions{Certificates: []PipelineTLSCertificate{}}
 	if err := wafpipeline.ValidateHostNames(req.HostNames); err != nil {

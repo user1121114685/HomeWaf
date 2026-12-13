@@ -54,12 +54,13 @@ func (s Severity) Rank() int {
 }
 
 type Verdict struct {
-	Action  Action `json:"action"`
-	Stage   int    `json:"stage"`
-	Reason  string `json:"reason"`
-	RuleID  string `json:"rule_id,omitempty"`
-	Observe bool   `json:"observe,omitempty"`
-	Status  int    `json:"status,omitempty"`
+	Action          Action `json:"action"`
+	Stage           int    `json:"stage"`
+	Reason          string `json:"reason"`
+	RuleID          string `json:"rule_id,omitempty"`
+	Observe         bool   `json:"observe,omitempty"`
+	Status          int    `json:"status,omitempty"`
+	UpstreamFailure string `json:"upstream_failure,omitempty"`
 }
 type HitEvent struct {
 	Time       time.Time  `json:"time"`

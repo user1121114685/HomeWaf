@@ -33,18 +33,18 @@ const configs = [5000, 8080].map((port, index) => ({
 }));
 let state = [
   {
-    id: 'shared-ban',
+    id: 'service-ban',
     kind: 'ban',
-    port_id: 'pipeline-5000',
+    port_id: 'port:5000',
     prefix: '198.51.100.8/32',
-    scope: 'global',
+    scope: 'port',
     reason: '扫描器命中',
     expires_at: Math.floor(Date.now() / 1000) + 3600,
   },
   {
     id: 'local-drop',
     kind: 'drop',
-    port_id: 'pipeline-5000',
+    port_id: 'port:5000',
     prefix: '192.0.2.44/32',
     scope: 'port',
     reason: '高频异常连接',
@@ -77,6 +77,15 @@ let events = [
     observe: true,
     reason: 'sqli',
     detail_json: 'broken',
+  },
+  {
+    id: 'event-upstream',
+    time_ms: Date.now() - 1500,
+    kind: 'request',
+    req_id: 'request-upstream',
+    verdict: 'allow',
+    reason: 'upstream_error',
+    detail_json: JSON.stringify({ verdict: { status: 502, upstream_failure: 'tls_unknown_authority' } }),
   },
   {
     id: 'event-state',
@@ -318,42 +327,45 @@ try {
     await expect(diagnostics.locator('.events-table').getByTestId('diagnostic-event-detail')).toContainText(
       '详细数据缺失或格式无法解析',
     );
+    await diagnostics.getByRole('textbox', { name: '查找来源或原因' }).fill('签发机构');
+    await expect(diagnostics.locator('.events-table .el-table__row')).toHaveCount(1);
+    await expect(diagnostics.locator('.events-table .event-reason')).toContainText('上游证书的签发机构');
     await diagnostics.getByRole('textbox', { name: '查找来源或原因' }).fill('');
   });
   await check('failed refresh preserves stale results and supports retry', async () => {
     failure = 'logs';
     await diagnostics.getByRole('button', { name: '刷新事件', exact: true }).click();
     await expect(diagnostics.getByRole('alert').filter({ hasText: '事件读取失败，当前保留上次结果' })).toBeVisible();
-    await expect(diagnostics.locator('.events-table .el-table__row')).toHaveCount(3);
+    await expect(diagnostics.locator('.events-table .el-table__row')).toHaveCount(4);
     failure = '';
     await diagnostics.getByRole('button', { name: '刷新事件', exact: true }).click();
     await expect(diagnostics.getByRole('alert').filter({ hasText: '事件读取失败' })).toHaveCount(0);
   });
   await check('current punishments use a dedicated service page with exact scoped writes', async () => {
     await gotoPunishments(5000, '/waf-pipeline/ports?search=家庭&view=table');
-    const shared = punishments.getByRole('row').filter({ hasText: '198.51.100.8/32' });
-    await shared.getByRole('button', { name: '释放', exact: true }).click();
-    await expect(page.locator('.el-message-box')).toContainText('修改或释放会同时影响其他服务');
+    const ban = punishments.getByRole('row').filter({ hasText: '198.51.100.8/32' });
+    await ban.getByRole('button', { name: '释放', exact: true }).click();
+    await expect(page.locator('.el-message-box')).toContainText('198.51.100.8/32（当前服务 :5000）');
     await confirm('取消');
     expect(report.writes).toHaveLength(0);
     failWrite = true;
-    await shared.getByRole('button', { name: '释放', exact: true }).click();
+    await ban.getByRole('button', { name: '释放', exact: true }).click();
     await confirm('确认操作');
     await expect(punishments.getByRole('alert').filter({ hasText: '测试写入失败' })).toBeVisible();
-    await expect(shared).toBeVisible();
+    await expect(ban).toBeVisible();
     failWrite = false;
     await punishments.getByRole('button', { name: '刷新处罚记录' }).click();
-    await shared.getByRole('button', { name: '转为永久' }).click();
+    await ban.getByRole('button', { name: '转为永久' }).click();
     await confirm('确认操作');
-    await expect(shared).toContainText('永久');
-    await shared.getByRole('button', { name: '设为可信并释放' }).click();
+    await expect(ban).toContainText('永久');
+    await ban.getByRole('button', { name: '设为可信并释放' }).click();
     await expect(page.locator('.el-message-box')).toContainText('可信名单仅写入当前服务');
     await confirm('确认操作');
-    await expect(shared).toHaveCount(0);
+    await expect(ban).toHaveCount(0);
     expect(report.writes.slice(0, 3)).toEqual([
-      { port: 5000, id: 'shared-ban', action: 'release' },
-      { port: 5000, id: 'shared-ban', action: 'permanent' },
-      { port: 5000, id: 'shared-ban', action: 'whitelist' },
+      { port: 5000, id: 'service-ban', action: 'release' },
+      { port: 5000, id: 'service-ban', action: 'permanent' },
+      { port: 5000, id: 'service-ban', action: 'whitelist' },
     ]);
     const local = punishments.getByRole('row').filter({ hasText: '192.0.2.44/32' });
     await local.getByRole('button', { name: '释放', exact: true }).click();
@@ -410,9 +422,9 @@ try {
       {
         id: 'mobile-state',
         kind: 'ban',
-        port_id: 'pipeline-5000',
+        port_id: 'port:5000',
         prefix: '203.0.113.50/32',
-        scope: 'global',
+        scope: 'port',
         reason: '扫描器命中',
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       },
@@ -459,7 +471,7 @@ try {
           const mobile = punishments.locator('.punishment-cards');
           await expect(mobile.getByRole('button', { name: '释放', exact: true })).toBeVisible();
           await mobile.getByRole('button', { name: '释放', exact: true }).click();
-          await expect(page.locator('.el-message-box')).toContainText('共享记录');
+          await expect(page.locator('.el-message-box')).toContainText('203.0.113.50/32（当前服务 :5000）');
           await confirm('取消');
         }
         await expect(page.locator('.el-message')).toHaveCount(0, { timeout: 10000 });
@@ -519,7 +531,7 @@ try {
     await expect(diagnostics.getByText('事件读取失败，请重试。', { exact: true })).toBeVisible();
     failure = '';
     await diagnostics.getByRole('button', { name: '重试读取事件', exact: true }).click();
-    await expect(diagnostics.locator('.events-table .el-table__row')).toHaveCount(3);
+    await expect(diagnostics.locator('.events-table .el-table__row')).toHaveCount(4);
     failure = 'stats';
     await goto(5000, 'metrics');
     await expect(diagnostics.getByText('暂无可用指标，请重试读取。')).toBeVisible();

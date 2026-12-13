@@ -228,12 +228,14 @@
         v-if="editor"
         :key="editorKey"
         :config="editor"
+        :has-upstream-ca="editorUpstreamCA"
         :templates="templates"
         :is-new="!editor.revision"
         :initial-tab="editorTab"
         @saved="editorSaved"
         @close="closeEditor"
         @busy="editorBusy = $event"
+        @refresh-status="refresh"
       />
     </ElDialog>
     <ElDialog
@@ -533,6 +535,10 @@ const filteredPorts = computed(() => {
 const editor = ref<PortConfig | null>(null),
   editorVisible = ref(false),
   editorKey = ref(0);
+const editorUpstreamCA = computed(() =>
+  overview.ports.find((row) => row.config.port === editor.value?.port && row.config.revision === editor.value?.revision)
+    ?.has_upstream_ca,
+);
 const enableVisible = ref(false),
   enableRow = ref<any>(null),
   enableMode = ref('normal'),

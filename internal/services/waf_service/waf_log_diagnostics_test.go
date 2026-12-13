@@ -88,6 +88,17 @@ func TestLogDetailIncludesScopedSafeDetectionDiagnostics(t *testing.T) {
 		got.Diagnostics.Hits[1].Code != "body_read_timeout" || got.Diagnostics.Hits[1].Source != "body" {
 		t.Fatalf("incorrect mandatory check attribution: %+v %v", got.Diagnostics, err)
 	}
+	for cause, want := range map[string]string{"tls_unknown_authority": "tls_unknown_authority", "": "unknown", "SECRET": "unknown"} {
+		result.Verdict = wafpipeline.Verdict{Action: wafpipeline.Allow, Stage: 5, Status: 502, Reason: "upstream_error", UpstreamFailure: cause}
+		raw, _ = json.Marshal(result)
+		if err := db.Exec("UPDATE pipeline_log SET detail_json = ? WHERE id = ?", string(raw), row.ID).Error; err != nil {
+			t.Fatal(err)
+		}
+		got, err = WafLogServiceApp.GetDetailApi(req)
+		if err != nil || got.Diagnostics.UpstreamFailure != want {
+			t.Fatalf("unexpected upstream diagnostic: %+v %v", got.Diagnostics, err)
+		}
+	}
 	if err := db.Exec("UPDATE security_event SET tenant_id = ? WHERE req_uuid = ?", "other-tenant", result.ReqID).Error; err != nil {
 		t.Fatal(err)
 	}

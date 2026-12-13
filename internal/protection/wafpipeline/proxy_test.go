@@ -4,6 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/json"
 	"encoding/pem"
 	"fmt"
 	"io"
@@ -112,6 +115,48 @@ func proxyCall(t *testing.T, f *proxyFixture, method, path, body string, headers
 		t.Fatal(err)
 	}
 	return response.StatusCode, raw, response.Header
+}
+
+func TestForwardUpstreamTrustFailureIsAdminOnly(t *testing.T) {
+	f := newProxyFixture(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(502) }, true)
+	results := make(chan Result, 2)
+	f.runtime.OnResult = func(_ *Snapshot, _ *RequestContext, r Result) { results <- r }
+	root := f.current.Load().Secrets.UpstreamCAPEM
+	f.update(t, func(s *Snapshot) { s.Secrets.UpstreamCAPEM = "" })
+	status, body, _ := proxyCall(t, f, "GET", "/", "", nil)
+	result := <-results
+	var public map[string]string
+	if status != 502 || json.Unmarshal(body, &public) != nil || len(public) != 2 || public["error"] != "Bad Gateway" || public["request_id"] != result.ReqID {
+		t.Fatal("visitor should receive only the generic error and its request ID")
+	}
+	if result.Verdict.RecordedUpstreamFailure() != "tls_unknown_authority" || f.requests.Load() != 0 {
+		t.Fatalf("TLS failure was not attributed to the issuer: %+v", result.Verdict)
+	}
+	f.update(t, func(s *Snapshot) { s.Secrets.UpstreamCAPEM = root })
+	status, _, _ = proxyCall(t, f, "GET", "/", "", nil)
+	result = <-results
+	if status != 502 || result.Verdict.RecordedUpstreamFailure() != "" || result.Verdict.Reason != "upstream_response" || f.requests.Load() != 1 {
+		t.Fatal("a 502 returned by the upstream was mislabeled as a TLS failure")
+	}
+}
+
+func TestForwardUpstreamFailureClassification(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		code string
+	}{
+		{&tls.CertificateVerificationError{Err: x509.HostnameError{}}, "tls_hostname_mismatch"},
+		{&tls.CertificateVerificationError{Err: x509.CertificateInvalidError{Reason: x509.Expired}}, "tls_certificate_time"},
+		{&tls.CertificateVerificationError{Err: x509.CertificateInvalidError{Reason: x509.IncompatibleUsage}}, "tls_certificate_invalid"},
+		{&net.DNSError{Name: "private.test"}, "dns_failed"},
+		{context.DeadlineExceeded, "timeout"},
+		{io.ErrUnexpectedEOF, "unknown"},
+	} {
+		err := &url.Error{Op: "Get", URL: "https://private.test/?token=secret", Err: tc.err}
+		if got := upstreamFailureCode(err); got != tc.code {
+			t.Errorf("%T: got %q, want %q", tc.err, got, tc.code)
+		}
+	}
 }
 
 func TestForwardHeadersWireBytesTLSAndRequestLimit(t *testing.T) {

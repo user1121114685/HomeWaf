@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { requestDiagnosticView } from '../src/pages/waf/attack/detail/diagnostics.ts';
+import { diagnosticReason } from '../src/pages/waf/pipeline/diagnostics.ts';
+
+test('access and service logs explain an upstream trust failure and preserve uncertainty for older events', () => {
+  const cause = 'tls_unknown_authority';
+  const detail = { status_code: 502, diagnostics: { state: 'available', hits: [], upstream_failure: cause } };
+  const text = requestDiagnosticView(detail).summary;
+  const row = { kind: 'request', reason: 'upstream_error', detail_json: JSON.stringify({ verdict: { status: 502, upstream_failure: cause } }) };
+  assert.match(text, /签发机构/);
+  assert.equal(diagnosticReason(row), text);
+  assert.match(requestDiagnosticView(detail, 'en_US').report, /issuer/);
+  assert.match(diagnosticReason({ ...row, detail_json: '{"verdict":{"status":502}}' }), /没有更具体的原因/);
+  assert.doesNotMatch(requestDiagnosticView({ status_code: 502 }).summary, /签发机构/);
+});
 import {
   requestOutcome,
   logTimeBounds,

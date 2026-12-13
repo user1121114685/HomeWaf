@@ -35,6 +35,9 @@ await context.route('**/api/**', async (route) => {
     const id = url.searchParams.get('req_uuid');
     if (failDetail) return fail('没有查看这条请求的权限');
     if (id === 'slow-request') await new Promise((resolve) => setTimeout(resolve, 600));
+    if (id === 'upstream-trust') return ok({ ...sample, req_uuid: id, status_code: 502, rule: '', log_only_mode: 0,
+      diagnostics: { state, hits: [], upstream_failure: 'tls_unknown_authority' },
+    });
     const category = id === 'csrf-request' ? 'csrf' : 'ssrf';
     if (id === 'upload-request') return ok({ ...sample, req_uuid: id, action: '阻止', rule: 'policy_unavailable', log_only_mode: 0, status_code: 503, diagnostics: {
       state, hits: [{ category: 'detector_error', rule_id: 'synology_login', source: 'body', code: 'body_read_timeout', observe: true, stopped_request: true }],
@@ -87,6 +90,9 @@ try {
   await expect(diagnostics()).toContainText('原生 App');
   await expect(diagnostics()).toContainText('仅观察，未由此项拦截');
   report.checks.push('CSRF missing-origin observation explains native-app compatibility');
+  await open('upstream-trust');
+  await expect(diagnostics().getByRole('status')).toContainText('HomeWaf 无法验证上游证书的签发机构');
+  await expect(diagnostics()).toContainText('代理与证书');
   await open('host-rejected');
   await expect(diagnostics()).toContainText('已在主机校验阶段拒绝');
   await expect(page.getByTestId('visitor-identity')).toHaveText('未识别访客');

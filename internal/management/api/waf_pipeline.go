@@ -103,7 +103,11 @@ func (w *WafPipelineApi) PipelineOverview(c *gin.Context) {
 		}
 		locked := config.DefenseState != nil && config.DefenseState.Mode == wafpipeline.DefenseClose
 		defense := waf_service.WafPipelineDefenseServiceApp.Status(config, defenseReady)
-		rows = append(rows, gin.H{"config": config, "stats": stats, "defense": defense, "ban_count": bans[port], "locked": locked, "listener": wafpipeline.Listeners.Status(config.Port)})
+		row := gin.H{"config": config, "stats": stats, "defense": defense, "ban_count": bans[port], "locked": locked, "listener": wafpipeline.Listeners.Status(config.Port)}
+		if configured, err := waf_service.WafPipelineServiceApp.HasUpstreamCA(config); err == nil {
+			row["has_upstream_ca"] = configured
+		}
+		rows = append(rows, row)
 	}
 	data := gin.H{"ports": rows, "issues": waf_service.WafPipelineServiceApp.Issues(), "punishment": waf_service.WafPipelineStateServiceApp.Punisher.Stats()}
 	if global.GQEQUE_LOG_DB != nil {

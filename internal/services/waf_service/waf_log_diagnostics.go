@@ -75,5 +75,6 @@ func requestDiagnostics(log *innerbean.WebLog) *innerbean.RequestDiagnostics {
 		out.Hits = append(out.Hits, item)
 	}
 	out.State, out.BodyTruncated, out.BodyReadFailure = "available", detail.BodyTruncated, detail.BodyReadFailure
+	out.UpstreamFailure = detail.Verdict.RecordedUpstreamFailure()
 	return out
 }

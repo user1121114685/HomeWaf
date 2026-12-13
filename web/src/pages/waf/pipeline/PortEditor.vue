@@ -466,13 +466,33 @@
             <p class="muted">
               HTTPS 证书在“监听入口”中选择和检查。上游私有 CA 用于 HomeWaf 验证原服务的 HTTPS 连接，与访客连接证书独立。
             </p>
+            <p id="upstream-ca-status" role="status">
+              <template v-if="hasUpstreamCa === true">
+                已保存上游私有 CA。留空保留现有证书，填写新的 PEM 可替换证书。
+              </template>
+              <template v-else-if="hasUpstreamCa === false">未配置上游私有 CA，当前使用系统信任库。</template>
+              <template v-else>
+                无法确认当前版本的上游 CA 状态。
+                <ElButton link @click="emit('refresh-status')">重新读取</ElButton>
+              </template>
+            </p>
             <div class="two-columns">
-              <label
-                >上游私有CA PEM（留空保留）<ElInput v-model="secrets.upstream_ca" type="textarea" :rows="4" /></label
-              ><label
-                ><ElCheckbox v-model="secrets.clear_upstream_ca">清除已保存的上游私有CA</ElCheckbox
-                ><small>清除后只使用系统信任库。</small></label
-              >
+              <label>
+                上游私有 CA（PEM）
+                <ElInput
+                  v-model="secrets.upstream_ca"
+                  type="textarea"
+                  :rows="4"
+                  aria-describedby="upstream-ca-status"
+                  :disabled="secrets.clear_upstream_ca"
+                />
+              </label>
+              <div v-if="hasUpstreamCa !== false">
+                <ElCheckbox v-model="secrets.clear_upstream_ca" :disabled="!!secrets.upstream_ca">
+                  清除已保存的上游私有 CA
+                </ElCheckbox>
+                <p class="muted">勾选并保存后，上游连接将只使用系统信任库。</p>
+              </div>
             </div>
             <ElButton class="space" @click="testUpstream">测试上游TCP连通性</ElButton></EditorSection
           >
@@ -668,11 +688,12 @@ const props = defineProps({
     required: true,
   },
   templates: { type: Array as PropType<PolicyTemplate[]>, required: true },
+  hasUpstreamCa: { type: Boolean, default: undefined },
   isNew: Boolean,
   initialTab: { type: String, default: 'common' },
   initialPanels: { type: Array as PropType<string[]>, default: () => [] },
 });
-const emit = defineEmits(['saved', 'close', 'busy']);
+const emit = defineEmits(['saved', 'close', 'busy', 'refresh-status']);
 const draft = ref<PortConfig>(clone(props.config));
 const busy = ref(false),
   error = ref(''),

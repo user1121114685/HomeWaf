@@ -8,6 +8,7 @@ type RequestDiagnostics struct {
 	State           string                   `json:"state"`
 	BodyTruncated   bool                     `json:"body_truncated"`
 	BodyReadFailure *bodyinspect.ReadFailure `json:"body_read_failure,omitempty"`
+	UpstreamFailure string                   `json:"upstream_failure,omitempty"`
 	Hits            []DiagnosticHit          `json:"hits"`
 }
 

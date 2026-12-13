@@ -79,7 +79,7 @@ run(["test", "./internal/protection/wafenginecore", "-short", "-count=1"]);
 run(["test", "./internal/platform/utils", "-run", "^TestOutboundRequestError", "-count=1"]);
 // Full handler/router boundary regressions use isolated fixtures only.
 run(["test", "./internal/management/...", "./internal/model/enums", "-count=1"]);
-run(["test", "./internal/services/waf_service", "-run", "^Test(CertificateLifecycle|SSLOrder|SensitiveConfig|SystemConfigRejects)", "-count=1"]);
+run(["test", "./internal/services/waf_service", "-run", "^Test(CertificateLifecycle|SSLOrder|PipelineTLS|LogDetailIncludesScopedSafeDetectionDiagnostics|SensitiveConfig|SystemConfigRejects)", "-count=1"]);
 run(["test", "./internal/protection/wafpipeline", "-short", "-count=1"]);
 run(["test", "./internal/services/waf_service", "./internal/protection/firewall", "-run", "^Test(PortPersistence|NewServiceRequiresEnabledDefense|Defense|FlowDrop)", "-count=1"]);
 run(["test", "./internal/acmelog", "./internal/acmelease", "-count=1"]);

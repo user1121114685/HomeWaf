@@ -39,6 +39,7 @@ for (const port of [5000, 5001]) {
   users.set(port, [{ username: 'owner', enabled: true, expires_at: 0, remark: '初始备注' }]);
 }
 const otherPort = JSON.stringify(configs.get(5001));
+const upstreamCAs = new Map();
 let sharedHoneypot = {
   revision: 0,
   configured: false,
@@ -78,6 +79,7 @@ await context.route('**/api/**', async (route) => {
     return ok({
       ports: [...configs.values()].map((config) => ({
         config: clone(config),
+        has_upstream_ca: upstreamCAs.has(config.port),
         stats: {},
         listener: { running: config.listen_enabled },
       })),
@@ -134,6 +136,8 @@ await context.route('**/api/**', async (route) => {
     const config = clone(input.config),
       old = configs.get(config.port);
     if (!old || old.revision !== config.revision) return fail('配置版本冲突');
+    if (input.clear_upstream_ca) upstreamCAs.delete(config.port);
+    if (input.upstream_ca) upstreamCAs.set(config.port, input.upstream_ca);
     config.revision++;
     configs.set(config.port, config);
     return ok(clone(config));
@@ -274,6 +278,33 @@ try {
   await openCommon();
   await expect(editor().getByLabel('现有服务地址', { exact: true })).toHaveValue('http://127.0.0.1:18081');
   await editor().getByRole('tab', { name: '代理与证书' }).click();
+  const caInput = editor().getByRole('textbox', { name: '上游私有 CA（PEM）' });
+  await expect(editor().getByText('未配置上游私有 CA', { exact: false })).toBeVisible();
+  await caInput.fill('fixture CA');
+  failNextSave = true;
+  await editor().getByRole('button', { name: '保存端口配置' }).click();
+  await expect(caInput).toHaveValue('fixture CA');
+  await expect(editor().getByText('模拟保存失败，草稿应保留')).toBeVisible();
+  await savePort();
+  await openCommon();
+  await editor().getByRole('tab', { name: '代理与证书' }).click();
+  await expect(editor().getByText('已保存上游私有 CA。', { exact: false })).toBeVisible();
+  await expect(caInput).toHaveValue('');
+  const clearCA = editor().getByRole('checkbox', { name: '清除已保存的上游私有 CA' });
+  const clearLabel = editor().getByText('清除已保存的上游私有 CA', { exact: true });
+  await clearLabel.click();
+  await expect(clearCA).toBeChecked();
+  await expect(caInput).toBeDisabled();
+  await cancelPort();
+  await openCommon();
+  await editor().getByRole('tab', { name: '代理与证书' }).click();
+  await expect(clearCA).not.toBeChecked();
+  await clearLabel.click();
+  await expect(clearCA).toBeChecked();
+  await savePort();
+  await openCommon();
+  await editor().getByRole('tab', { name: '代理与证书' }).click();
+  await expect(editor().getByText('未配置上游私有 CA', { exact: false })).toBeVisible();
   await editor().locator('details').filter({ hasText: '连接限额、超时与响应高级参数' }).locator('summary').click();
   const routes = editor().getByLabel('同端口业务路由JSON', { exact: true });
   await routes.fill('[unfinished');

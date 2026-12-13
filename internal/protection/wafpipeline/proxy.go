@@ -120,6 +120,7 @@ type forwardRequest struct {
 type forwardResponse struct {
 	status                          int
 	transportError, policyDenied    bool
+	upstreamFailure                 string
 	location, encoding, contentType string
 	sample                          *responsePrefix
 	login                           *LoginObservation
@@ -403,6 +404,7 @@ func (f *Forwarder) prepareTarget(s *Snapshot, upstream string, shared *http.Tra
 			record.policyDenied = true
 		} else {
 			record.transportError = true
+			record.upstreamFailure = upstreamFailureCode(err)
 			p.Errors.Add(1)
 			p.Health.Record(status)
 			if p.sharedHealth != nil {
@@ -608,6 +610,7 @@ func (f *Forwarder) Serve(s *Snapshot, c *RequestContext, w http.ResponseWriter)
 		}
 		if record.transportError {
 			v.Reason = "upstream_error"
+			v.UpstreamFailure = record.upstreamFailure
 		}
 		if record.policyDenied {
 			v.Action = Deny

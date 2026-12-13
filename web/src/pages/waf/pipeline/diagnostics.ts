@@ -1,5 +1,6 @@
 import { accessReason } from './accessPolicy.ts';
 import { detectorMode } from './model.ts';
+import { upstreamFailureMessage } from './upstreamFailure.ts';
 
 export interface DiagnosticEvent {
   id?: string;
@@ -45,6 +46,10 @@ const eventLabels: Record<string, string> = {
   honeypot_lockdown_released: '蜜罐锁定解除',
 };
 export function diagnosticReason(row: DiagnosticEvent): string {
+  if (row.kind === 'request' && row.reason === 'upstream_error') {
+    const verdict = diagnosticDetail(row)?.verdict;
+    if (verdict?.status === 502) return upstreamFailureMessage(verdict.upstream_failure);
+  }
   return (row.kind === 'state' && eventLabels[row.reason || '']) || accessReason(row.reason || '') || '未记录原因';
 }
 export function diagnosticAction(row: DiagnosticEvent): string {
