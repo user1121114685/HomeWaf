@@ -13,7 +13,7 @@ Start with [the architecture guide](docs/ARCHITECTURE.md) for package ownership,
 - Machine-generated inventories, logs, screenshots and temporary analysis belong only in ignored `artifacts/` or `.cache/` when needed for the task. Do not commit them or make ordinary builds depend on them. Existing skills remain reusable instructions, not task diaries; edit a skill only when that skill is the requested scope.
 
 ## Build, Test & Development
-Use the versions in `go.mod` and `web/package.json` (currently Go 1.27.4 and Node 26.13.0). Run from the repository root:
+Use the versions in `go.mod` and `web/package.json`. Run from the repository root:
 
 - `node scripts/dev.mjs`: start both services with reload; Windows also supports `.\dev.bat`. Console: port 3001; backend: 26666.
 - `node scripts/build.mjs`: install locked dependencies, type-check, and build frontend/backend into `artifacts/`.

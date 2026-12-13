@@ -263,7 +263,7 @@ sudo ./HomeWafLinux64 rolling-restart
 
 | 工具     | 仓库使用的版本或要求             |
 | -------- | -------------------------------- |
-| Go       | `1.27.4`，见 `go.mod`            |
+| Go       | `1.27.5`，见 `go.mod`            |
 | Node.js  | `26.13.0`，见 `web/package.json` |
 | C 编译器 | 不需要；默认 `CGO_ENABLED=0`     |
 
